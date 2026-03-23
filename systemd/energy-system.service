@@ -1,0 +1,25 @@
+[Unit]
+Description=Home Energy Self-Sufficiency System
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+WorkingDirectory=/home/pi/energy-system
+ExecStart=/home/pi/energy-system/venv/bin/python src/main.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# GPIO access
+SupplementaryGroups=gpio i2c spi
+
+# Resource limits
+MemoryMax=512M
+CPUQuota=80%
+
+[Install]
+WantedBy=multi-user.target

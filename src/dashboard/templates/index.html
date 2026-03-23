@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Self-Sufficiency Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Home Energy Self-Sufficiency System</h1>
+        <div id="clock"></div>
+        <div id="connection-status" class="status-dot green"></div>
+    </header>
+
+    <main>
+        <!-- システム概要 -->
+        <section class="overview-cards">
+            <div class="card solar">
+                <div class="card-icon">&#9728;</div>
+                <div class="card-content">
+                    <h3>Solar Power</h3>
+                    <div class="value" id="solar-power">-- W</div>
+                    <div class="sub" id="solar-daily">Today: -- Wh</div>
+                </div>
+            </div>
+            <div class="card battery">
+                <div class="card-icon">&#9889;</div>
+                <div class="card-content">
+                    <h3>Battery</h3>
+                    <div class="value" id="battery-soc">-- %</div>
+                    <div class="sub" id="battery-status">--</div>
+                    <div class="battery-bar">
+                        <div class="battery-fill" id="battery-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card consumption">
+                <div class="card-icon">&#127968;</div>
+                <div class="card-content">
+                    <h3>Consumption</h3>
+                    <div class="value" id="consumption">-- W</div>
+                    <div class="sub" id="surplus">Surplus: -- W</div>
+                </div>
+            </div>
+            <div class="card ev">
+                <div class="card-icon">&#128663;</div>
+                <div class="card-content">
+                    <h3>EV Charging</h3>
+                    <div class="value" id="ev-power">-- W</div>
+                    <div class="sub" id="ev-status">--</div>
+                </div>
+            </div>
+            <div class="card sufficiency">
+                <div class="card-icon">&#127807;</div>
+                <div class="card-content">
+                    <h3>Self-Sufficiency</h3>
+                    <div class="value" id="self-sufficiency">-- %</div>
+                    <div class="sub" id="co2-saved">CO2 Saved: -- kg</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- エネルギーフロー図 -->
+        <section class="energy-flow">
+            <h2>Energy Flow</h2>
+            <div class="flow-diagram">
+                <div class="flow-node source" id="flow-solar">
+                    <span class="flow-label">Solar</span>
+                    <span class="flow-value" id="flow-solar-val">0W</span>
+                </div>
+                <div class="flow-arrow right" id="flow-arrow-solar">&#10132;</div>
+                <div class="flow-node center" id="flow-controller">
+                    <span class="flow-label">Controller</span>
+                </div>
+                <div class="flow-arrows-out">
+                    <div class="flow-branch">
+                        <div class="flow-arrow right" id="flow-arrow-battery">&#10132;</div>
+                        <div class="flow-node storage" id="flow-battery">
+                            <span class="flow-label">Battery</span>
+                            <span class="flow-value" id="flow-battery-val">0%</span>
+                        </div>
+                    </div>
+                    <div class="flow-branch">
+                        <div class="flow-arrow right" id="flow-arrow-inverter">&#10132;</div>
+                        <div class="flow-node output" id="flow-inverter">
+                            <span class="flow-label">Inverter</span>
+                            <span class="flow-value" id="flow-inverter-val">0W</span>
+                        </div>
+                        <div class="flow-arrow right">&#10132;</div>
+                        <div class="flow-node load" id="flow-home">
+                            <span class="flow-label">Home</span>
+                            <span class="flow-value" id="flow-home-val">0W</span>
+                        </div>
+                    </div>
+                    <div class="flow-branch">
+                        <div class="flow-arrow right" id="flow-arrow-ev">&#10132;</div>
+                        <div class="flow-node ev-node" id="flow-ev">
+                            <span class="flow-label">EV</span>
+                            <span class="flow-value" id="flow-ev-val">0W</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- グラフ -->
+        <section class="charts">
+            <div class="chart-container">
+                <h2>Power Generation & Consumption (24h)</h2>
+                <canvas id="power-chart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h2>Battery SOC (24h)</h2>
+                <canvas id="soc-chart"></canvas>
+            </div>
+        </section>
+
+        <!-- エネルギー密度分析 -->
+        <section class="analysis">
+            <h2>Energy Density Analysis</h2>
+            <div class="analysis-grid" id="analysis-content">
+                <p>Loading...</p>
+            </div>
+        </section>
+
+        <!-- スケジュール -->
+        <section class="schedule">
+            <h2>Energy Schedule (24h)</h2>
+            <div class="schedule-timeline" id="schedule-timeline">
+                <p>Loading...</p>
+            </div>
+        </section>
+
+        <!-- アラート -->
+        <section class="alerts">
+            <h2>Alerts</h2>
+            <div id="alert-list">
+                <p class="no-alerts">No alerts</p>
+            </div>
+        </section>
+
+        <!-- 制御パネル -->
+        <section class="controls">
+            <h2>Control Panel</h2>
+            <div class="control-buttons">
+                <button onclick="controlInverter('start')" class="btn btn-green">Inverter Start</button>
+                <button onclick="controlInverter('stop')" class="btn btn-red">Inverter Stop</button>
+                <button onclick="controlEV('enable')" class="btn btn-green">EV Charge Enable</button>
+                <button onclick="controlEV('disable')" class="btn btn-red">EV Charge Disable</button>
+                <button onclick="resetEmergency()" class="btn btn-yellow">Reset Emergency</button>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Home Energy Self-Sufficiency System v1.0 | Powered by Raspberry Pi</p>
+    </footer>
+
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

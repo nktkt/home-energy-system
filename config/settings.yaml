@@ -1,0 +1,156 @@
+# =============================================================================
+# Solar Off-Grid Energy System Configuration
+# =============================================================================
+
+system:
+  name: "Home Energy Self-Sufficiency System"
+  version: "1.0.0"
+  simulation_mode: true  # true: ハードウェアなしでテスト, false: 実機接続
+  log_level: "INFO"
+  data_dir: "./data"
+  db_path: "./data/energy.db"
+
+# --- 太陽光パネル設定 ---
+solar:
+  panels:
+    - id: "panel_1"
+      name: "屋上パネルA"
+      rated_power_w: 400
+      voltage_max: 48.0
+      current_max: 10.0
+      orientation: "south"
+      tilt_angle: 30
+    - id: "panel_2"
+      name: "ベランダパネルB"
+      rated_power_w: 200
+      voltage_max: 36.0
+      current_max: 7.0
+      orientation: "south-east"
+      tilt_angle: 15
+  total_capacity_w: 600
+
+# --- バッテリー設定 ---
+battery:
+  type: "lithium-ion"
+  chemistry: "NMC"  # NMC, LFP, NCA
+  cells_series: 14      # 14S = 約51.8V公称
+  cells_parallel: 4     # 4P
+  cell_voltage_nominal: 3.7
+  cell_capacity_ah: 3.0
+  total_capacity_kwh: 2.22  # 14 * 3.7 * 4 * 3.0 / 1000
+  voltage_nominal: 51.8
+  voltage_min: 42.0     # 3.0V/cell * 14
+  voltage_max: 58.8     # 4.2V/cell * 14
+  charge_current_max: 10.0
+  discharge_current_max: 20.0
+  soc_min: 10           # 最小SOC (%)
+  soc_max: 95           # 最大SOC (%)
+  temperature_min: 0    # 最低動作温度 (℃)
+  temperature_max: 45   # 最高動作温度 (℃)
+
+# --- MPPT充電コントローラ ---
+charge_controller:
+  type: "MPPT"
+  max_input_voltage: 100.0
+  max_charge_current: 30.0
+  efficiency: 0.97
+
+# --- インバーター設定 ---
+inverter:
+  rated_power_w: 2000
+  max_power_w: 2500
+  output_voltage: 100     # 日本の家庭用電圧
+  output_frequency: 50    # Hz (東日本)
+  efficiency: 0.93
+
+# --- EV充電設定 ---
+ev_charger:
+  enabled: true
+  max_power_w: 3000       # 普通充電
+  min_battery_soc: 50     # EVに充電開始する最低バッテリーSOC (%)
+  schedule:
+    start_hour: 11        # 太陽光ピーク時間帯
+    end_hour: 15
+  priority: "low"         # 家庭負荷より低い優先度
+
+# --- 家庭負荷設定 ---
+loads:
+  priority_levels:
+    critical:    # 停電時も維持
+      - name: "冷蔵庫"
+        power_w: 150
+      - name: "通信機器"
+        power_w: 50
+      - name: "照明（最小）"
+        power_w: 30
+    high:
+      - name: "照明"
+        power_w: 100
+      - name: "PC・ルーター"
+        power_w: 200
+    medium:
+      - name: "エアコン"
+        power_w: 800
+      - name: "洗濯機"
+        power_w: 500
+    low:
+      - name: "EV充電"
+        power_w: 3000
+
+# --- データ収集設定 ---
+data_collection:
+  interval_seconds: 5       # センサー読み取り間隔
+  storage_interval_seconds: 60  # DB保存間隔
+  retention_days: 365       # データ保持期間
+  export_format: "csv"
+
+# --- ダッシュボード設定 ---
+dashboard:
+  host: "0.0.0.0"
+  port: 8080
+  refresh_interval_ms: 3000
+
+# --- 安全設定 ---
+safety:
+  over_voltage_threshold: 60.0
+  under_voltage_threshold: 40.0
+  over_current_threshold: 25.0
+  over_temperature_threshold: 50.0
+  emergency_shutdown_soc: 5
+  alerts:
+    email_enabled: false
+    line_notify_enabled: false
+    line_notify_token: ""
+
+# --- GPIO ピン配置 (Raspberry Pi) ---
+gpio:
+  relay_pins:
+    solar_disconnect: 17
+    battery_disconnect: 27
+    inverter_enable: 22
+    ev_charger_enable: 23
+    load_shed_1: 24
+    load_shed_2: 25
+  i2c:
+    bus: 1
+    ina219_solar_addr: 0x40      # 電流/電圧センサー (太陽光)
+    ina219_battery_addr: 0x41    # 電流/電圧センサー (バッテリー)
+    ina219_load_addr: 0x44       # 電流/電圧センサー (負荷)
+    bme280_addr: 0x76            # 温度/湿度/気圧
+  adc:
+    chip: "MCP3008"
+    spi_bus: 0
+    spi_device: 0
+    channels:
+      battery_temp: 0
+      ambient_temp: 1
+      solar_irradiance: 2
+
+# --- 天気予報API ---
+weather:
+  enabled: true
+  api_provider: "openweathermap"
+  api_key: ""  # ここにAPIキーを設定
+  latitude: 35.6762
+  longitude: 139.6503
+  forecast_hours: 48
